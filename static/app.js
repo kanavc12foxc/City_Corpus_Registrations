@@ -1,7 +1,7 @@
 // Events Configuration Dictionary
 const EVENTS = {
     "City Skylines": { type: "Real Estate Event", max: 2 },
-    "CityCampaign - Marketing Event": { type: "Marketing Event", max: 4 },
+    "CityCampaign - Marketing Event": { type: "Marketing Event", min: 2, max: 7 },
     "City Verdict": { type: "Moot Court", max: 2 },
     "City Conquest": { type: "Corporate Hunt", max: 2 },
     "City Heritage": { type: "Hotel Management", max: 2 },
@@ -285,11 +285,15 @@ function renderEventsDropdown() {
 
     Object.keys(EVENTS).forEach(eventName => {
         const info = EVENTS[eventName];
-        const option = document.createElement("div");
-        option.className = "custom-option";
-        const label = eventName.toLowerCase().includes(info.type.toLowerCase())
-            ? `${eventName} [${info.max} participant${info.max > 1 ? 's' : ''}]`
-            : `${eventName} – ${info.type} [${info.max} participant${info.max > 1 ? 's' : ''}]`;
+        const hasRange = info.min !== undefined && info.min !== info.max;
+        let label;
+        if (hasRange) {
+            label = `${eventName} [${info.min}–${info.max} participants]`;
+        } else if (eventName.toLowerCase().includes(info.type.toLowerCase())) {
+            label = `${eventName} [${info.max} participant${info.max > 1 ? 's' : ''}]`;
+        } else {
+            label = `${eventName} – ${info.type} [${info.max} participant${info.max > 1 ? 's' : ''}]`;
+        }
         option.textContent = label;
         option.dataset.value = eventName;
         
@@ -310,7 +314,9 @@ function selectEvent(eventName) {
     document.getElementById("selected-event-value").value = eventName;
     
     // Generate participant inputs
-    generateParticipantInputs(info.max);
+    const info = EVENTS[eventName];
+    const minP = info.min !== undefined ? info.min : info.max;
+    generateParticipantInputs(info.max, minP);
     
     // Show remaining steps
     document.getElementById("participant-step").style.display = "block";
@@ -328,19 +334,61 @@ function resetEventSelection() {
     document.getElementById("portal-school-name").value = state.schoolSession;
 }
 
-function generateParticipantInputs(maxParticipants) {
+function generateParticipantInputs(maxParticipants, minParticipants) {
     const container = document.getElementById("participant-inputs");
     container.innerHTML = "";
+    const isRange = minParticipants !== maxParticipants;
 
-    for (let i = 1; i <= maxParticipants; i++) {
-        const group = document.createElement("div");
-        group.className = "form-group";
-        group.innerHTML = `
-            <label for="participant-name-${i}">Participant ${i} Name</label>
-            <input type="text" id="participant-name-${i}" class="form-control participant-input-field" placeholder="Enter full name" required>
-        `;
-        container.appendChild(group);
+    // Start with minParticipants inputs
+    const startCount = minParticipants || maxParticipants;
+    for (let i = 1; i <= startCount; i++) {
+        container.appendChild(createParticipantRow(i));
     }
+
+    // Add +/- controls if it's a range event
+    if (isRange) {
+        const controls = document.createElement("div");
+        controls.id = "participant-range-controls";
+        controls.style.cssText = "display:flex;gap:0.75rem;margin-top:0.75rem;";
+        controls.innerHTML = `
+            <button type="button" class="btn btn-secondary" id="btn-add-participant"
+                onclick="addParticipantRow(${maxParticipants})" style="padding:0.5rem 1.25rem;">
+                + Add Participant
+            </button>
+            <button type="button" class="btn btn-danger" id="btn-remove-participant"
+                onclick="removeParticipantRow(${minParticipants})" style="padding:0.5rem 1.25rem;">
+                − Remove
+            </button>
+        `;
+        container.appendChild(controls);
+    }
+}
+
+function createParticipantRow(index) {
+    const group = document.createElement("div");
+    group.className = "form-group participant-row";
+    group.dataset.index = index;
+    group.innerHTML = `
+        <label for="participant-name-${index}">Participant ${index} Name</label>
+        <input type="text" id="participant-name-${index}" class="form-control participant-input-field"
+               placeholder="Enter full name" required>
+    `;
+    return group;
+}
+
+function addParticipantRow(max) {
+    const rows = document.querySelectorAll(".participant-row");
+    const current = rows.length;
+    if (current >= max) return;
+    const controls = document.getElementById("participant-range-controls");
+    const newRow = createParticipantRow(current + 1);
+    controls.parentNode.insertBefore(newRow, controls);
+}
+
+function removeParticipantRow(min) {
+    const rows = document.querySelectorAll(".participant-row");
+    if (rows.length <= min) return;
+    rows[rows.length - 1].remove();
 }
 
 // PAGE 2: REGISTRATION SUBMIT
@@ -354,17 +402,25 @@ async function handleRegistrationSubmit(e) {
     }
 
     const eventName = state.selectedEvent;
-    const maxAllowed = EVENTS[eventName].max;
+    const eventInfo = EVENTS[eventName];
+    const maxAllowed = eventInfo.max;
+    const minAllowed = eventInfo.min !== undefined ? eventInfo.min : eventInfo.max;
 
-    // Retrieve input rows
+    // Retrieve non-empty participant entries
     const inputFields = document.querySelectorAll(".participant-input-field");
     const participants = Array.from(inputFields).map(input => input.value.trim());
+    const filledCount = participants.filter(p => p !== "").length;
 
-    // CRITICAL Spec Requirement Validation Check:
-    // "Validation rule: If somehow the form receives more entries than the max allowed (e.g. via DOM manipulation or API call),
-    // display a large red error message: 'Error: You have entered more participants than permitted for this event. Maximum allowed is [X]. Please review and resubmit.'"
-    if (inputFields.length > maxAllowed || participants.length > maxAllowed) {
-        showPortalError(`Error: You have entered more participants than permitted for this event. Maximum allowed is ${maxAllowed}. Please review and resubmit.`);
+    if (filledCount > maxAllowed) {
+        showPortalError(`Error: Maximum ${maxAllowed} participants allowed for this event. Please remove extras and resubmit.`);
+        return;
+    }
+    if (filledCount < minAllowed) {
+        showPortalError(`Error: A minimum of ${minAllowed} participants is required for this event.`);
+        return;
+    }
+    if (participants.some(p => p === "")) {
+        showPortalError("Please fill in all participant name fields.");
         return;
     }
 

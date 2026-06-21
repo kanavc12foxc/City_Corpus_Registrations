@@ -63,15 +63,15 @@ def list_schools():
     except Exception:
         return []
 
-def add_registration(school_name, event_name, p1, p2, p3=None):
+def add_registration(school_name, event_name, participants):
     try:
-        get_client().table("registrations").insert({
+        row = {
             "school_name": school_name,
             "event_name": event_name,
-            "participant_1": p1,
-            "participant_2": p2,
-            "participant_3": p3
-        }).execute()
+        }
+        for i, name in enumerate(participants, start=1):
+            row[f"participant_{i}"] = name
+        get_client().table("registrations").insert(row).execute()
         return True, "Registration successful."
     except Exception as e:
         err_msg = str(e)

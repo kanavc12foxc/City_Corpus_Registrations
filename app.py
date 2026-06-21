@@ -17,7 +17,7 @@ db.init_db()
 # Event limits dictionary
 EVENTS_CONFIG = {
     "City Skylines": {"type": "Real Estate Event", "max": 2},
-    "CityCampaign - Marketing Event": {"type": "Marketing Event", "max": 4},
+    "CityCampaign - Marketing Event": {"type": "Marketing Event", "min": 2, "max": 7},
     "City Verdict": {"type": "Moot Court", "max": 2},
     "City Conquest": {"type": "Corporate Hunt", "max": 2},
     "City Heritage": {"type": "Hotel Management", "max": 2},
@@ -84,23 +84,35 @@ def register():
         
     event_info = EVENTS_CONFIG[event_name]
     max_allowed = event_info["max"]
+    min_allowed = event_info.get("min", max_allowed)
     
     # Server-side validation of participant count (strictly enforced)
     if len(participants) > max_allowed:
         return jsonify({
             "success": False, 
-            "message": f"Error: You have entered more participants than permitted for this event. Maximum allowed is {max_allowed}. Please review and resubmit."
+            "message": f"Error: Maximum {max_allowed} participants allowed for this event."
+        }), 400
+    if len(participants) < min_allowed:
+        return jsonify({
+            "success": False, 
+            "message": f"Error: A minimum of {min_allowed} participants is required for this event."
         }), 400
         
-    # Standardize inputs
-    p1 = participants[0].strip() if len(participants) > 0 else ""
-    p2 = participants[1].strip() if len(participants) > 1 else ""
-    p3 = participants[2].strip() if len(participants) > 2 else None
+    # Standardize inputs — support up to 7 participants
+    cleaned = [p.strip() for p in participants if p.strip()]
+    p1 = cleaned[0] if len(cleaned) > 0 else ""
+    p2 = cleaned[1] if len(cleaned) > 1 else ""
+    p3 = cleaned[2] if len(cleaned) > 2 else None
+    p4 = cleaned[3] if len(cleaned) > 3 else None
+    p5 = cleaned[4] if len(cleaned) > 4 else None
+    p6 = cleaned[5] if len(cleaned) > 5 else None
+    p7 = cleaned[6] if len(cleaned) > 6 else None
     
-    if not p1 or not p2 or (max_allowed == 3 and not p3):
-        return jsonify({"success": False, "message": "All participant names must be filled out."}), 400
+    if not p1 or not p2:
+        return jsonify({"success": False, "message": "At least 2 participant names must be filled out."}), 400
         
-    success, message = db.add_registration(school_name, event_name, p1, p2, p3)
+    all_participants = [p for p in [p1, p2, p3, p4, p5, p6, p7] if p]
+    success, message = db.add_registration(school_name, event_name, all_participants)
     if not success:
         return jsonify({"success": False, "message": message}), 400
         
