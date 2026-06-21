@@ -279,20 +279,28 @@ function renderMyRegistrationsTable() {
 }
 
 // EVENTS DROPDOWN RENDERING
+// EVENTS DROPDOWN RENDERING
 function renderEventsDropdown() {
     const optionsContainer = document.getElementById("event-select-options");
     optionsContainer.innerHTML = "";
 
     Object.keys(EVENTS).forEach(eventName => {
         const info = EVENTS[eventName];
-        const hasRange = info.min !== undefined && info.min !== info.max;
+        const option = document.createElement("div");
+        option.className = "custom-option";
+        
         let label;
-        if (hasRange) {
-            label = `${eventName} [${info.min}–${info.max} participants]`;
-        } else if (eventName.toLowerCase().includes(info.type.toLowerCase())) {
-            label = `${eventName} [${info.max} participant${info.max > 1 ? 's' : ''}]`;
+        if (eventName === "CityCampaign - Marketing Event") {
+            label = "CityCampaign - Marketing Event (2-7 participants)";
         } else {
-            label = `${eventName} – ${info.type} [${info.max} participant${info.max > 1 ? 's' : ''}]`;
+            const hasRange = info.min !== undefined && info.min !== info.max;
+            if (hasRange) {
+                label = `${eventName} [${info.min}–${info.max} participants]`;
+            } else if (eventName.toLowerCase().includes(info.type.toLowerCase())) {
+                label = `${eventName} [${info.max} participant${info.max > 1 ? 's' : ''}]`;
+            } else {
+                label = `${eventName} – ${info.type} [${info.max} participant${info.max > 1 ? 's' : ''}]`;
+            }
         }
         option.textContent = label;
         option.dataset.value = eventName;
@@ -310,13 +318,20 @@ function selectEvent(eventName) {
     const info = EVENTS[eventName];
     
     // Update trigger UI
-    document.getElementById("selected-event-label").textContent = `${eventName} – ${info.type}`;
+    if (eventName === "CityCampaign - Marketing Event") {
+        document.getElementById("selected-event-label").textContent = "CityCampaign - Marketing Event (2-7 participants)";
+    } else {
+        document.getElementById("selected-event-label").textContent = `${eventName} – ${info.type}`;
+    }
     document.getElementById("selected-event-value").value = eventName;
     
     // Generate participant inputs
-    const info = EVENTS[eventName];
-    const minP = info.min !== undefined ? info.min : info.max;
-    generateParticipantInputs(info.max, minP);
+    if (eventName === "CityCampaign - Marketing Event") {
+        generateCityCampaignInputs();
+    } else {
+        const minP = info.min !== undefined ? info.min : info.max;
+        generateParticipantInputs(info.max, minP);
+    }
     
     // Show remaining steps
     document.getElementById("participant-step").style.display = "block";
@@ -364,14 +379,23 @@ function generateParticipantInputs(maxParticipants, minParticipants) {
     }
 }
 
-function createParticipantRow(index) {
+function generateCityCampaignInputs() {
+    const container = document.getElementById("participant-inputs");
+    container.innerHTML = "";
+    // Render exactly 7 input fields for CityCampaign, not required
+    for (let i = 1; i <= 7; i++) {
+        container.appendChild(createParticipantRow(i, false));
+    }
+}
+
+function createParticipantRow(index, isRequired = true) {
     const group = document.createElement("div");
     group.className = "form-group participant-row";
     group.dataset.index = index;
     group.innerHTML = `
         <label for="participant-name-${index}">Participant ${index} Name</label>
         <input type="text" id="participant-name-${index}" class="form-control participant-input-field"
-               placeholder="Enter full name" required>
+               placeholder="Enter full name"${isRequired ? ' required' : ''}>
     `;
     return group;
 }
@@ -402,26 +426,43 @@ async function handleRegistrationSubmit(e) {
     }
 
     const eventName = state.selectedEvent;
-    const eventInfo = EVENTS[eventName];
-    const maxAllowed = eventInfo.max;
-    const minAllowed = eventInfo.min !== undefined ? eventInfo.min : eventInfo.max;
-
-    // Retrieve non-empty participant entries
+    
+    // Retrieve input rows
     const inputFields = document.querySelectorAll(".participant-input-field");
-    const participants = Array.from(inputFields).map(input => input.value.trim());
-    const filledCount = participants.filter(p => p !== "").length;
+    let participants = Array.from(inputFields).map(input => input.value.trim());
 
-    if (filledCount > maxAllowed) {
-        showPortalError(`Error: Maximum ${maxAllowed} participants allowed for this event. Please remove extras and resubmit.`);
-        return;
-    }
-    if (filledCount < minAllowed) {
-        showPortalError(`Error: A minimum of ${minAllowed} participants is required for this event.`);
-        return;
-    }
-    if (participants.some(p => p === "")) {
-        showPortalError("Please fill in all participant name fields.");
-        return;
+    if (eventName === "CityCampaign - Marketing Event") {
+        // Count the filled input fields
+        const filledParticipants = participants.filter(p => p !== "");
+        const filledCount = filledParticipants.length;
+
+        // If the count is less than 2, block submission and show an alert: "Please fill out at least 2 participants."
+        if (filledCount < 2) {
+            alert("Please fill out at least 2 participants.");
+            showPortalError("Please fill out at least 2 participants.");
+            return;
+        }
+
+        // Allow submission if between 2 and 7 fields are filled out.
+        participants = filledParticipants;
+    } else {
+        const eventInfo = EVENTS[eventName];
+        const maxAllowed = eventInfo.max;
+        const minAllowed = eventInfo.min !== undefined ? eventInfo.min : eventInfo.max;
+        const filledCount = participants.filter(p => p !== "").length;
+
+        if (filledCount > maxAllowed) {
+            showPortalError(`Error: Maximum ${maxAllowed} participants allowed for this event. Please remove extras and resubmit.`);
+            return;
+        }
+        if (filledCount < minAllowed) {
+            showPortalError(`Error: A minimum of ${minAllowed} participants is required for this event.`);
+            return;
+        }
+        if (participants.some(p => p === "")) {
+            showPortalError("Please fill in all participant name fields.");
+            return;
+        }
     }
 
     try {
