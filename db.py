@@ -82,7 +82,7 @@ def add_registration(school_name, event_name, participants):
 def get_registrations_by_school(school_name):
     try:
         response = (get_client().table("registrations")
-                    .select("event_name, participant_1, participant_2, participant_3, timestamp")
+                    .select("event_name, participant_1, participant_2, participant_3, participant_4, participant_5, participant_6, participant_7, timestamp")
                     .eq("school_name", school_name)
                     .order("timestamp", desc=True)
                     .execute())
@@ -93,7 +93,7 @@ def get_registrations_by_school(school_name):
 def get_all_registrations():
     try:
         response = (get_client().table("registrations")
-                    .select("school_name, event_name, participant_1, participant_2, participant_3, timestamp")
+                    .select("school_name, event_name, participant_1, participant_2, participant_3, participant_4, participant_5, participant_6, participant_7, timestamp")
                     .order("timestamp", desc=True)
                     .execute())
         return response.data if response.data else []

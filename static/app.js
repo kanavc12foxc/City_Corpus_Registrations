@@ -264,6 +264,10 @@ function renderMyRegistrationsTable() {
         if (reg.participant_1) pList.push(reg.participant_1);
         if (reg.participant_2) pList.push(reg.participant_2);
         if (reg.participant_3) pList.push(reg.participant_3);
+        if (reg.participant_4) pList.push(reg.participant_4);
+        if (reg.participant_5) pList.push(reg.participant_5);
+        if (reg.participant_6) pList.push(reg.participant_6);
+        if (reg.participant_7) pList.push(reg.participant_7);
 
         const badges = pList.map(name => `<span class="participant-badge">${escapeHTML(name)}</span>`).join("");
         const dateStr = new Date(reg.timestamp).toLocaleString();
@@ -684,6 +688,10 @@ function renderAdminRegistrationsTable() {
         if (reg.participant_1) pList.push(reg.participant_1);
         if (reg.participant_2) pList.push(reg.participant_2);
         if (reg.participant_3) pList.push(reg.participant_3);
+        if (reg.participant_4) pList.push(reg.participant_4);
+        if (reg.participant_5) pList.push(reg.participant_5);
+        if (reg.participant_6) pList.push(reg.participant_6);
+        if (reg.participant_7) pList.push(reg.participant_7);
 
         const badges = pList.map(name => `<span class="participant-badge">${escapeHTML(name)}</span>`).join("");
         const dateStr = new Date(reg.timestamp).toLocaleString();

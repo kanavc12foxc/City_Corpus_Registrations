@@ -209,11 +209,11 @@ def admin_export():
     # Create DataFrame with required columns
     df = pd.DataFrame(regs)
     if df.empty:
-        df = pd.DataFrame(columns=['school_name', 'event_name', 'participant_1', 'participant_2', 'participant_3', 'timestamp'])
+        df = pd.DataFrame(columns=['school_name', 'event_name', 'participant_1', 'participant_2', 'participant_3', 'participant_4', 'participant_5', 'participant_6', 'participant_7', 'timestamp'])
         
     # Reorder and rename columns
-    df = df[['school_name', 'event_name', 'participant_1', 'participant_2', 'participant_3', 'timestamp']]
-    df.columns = ['School Name', 'Event', 'Participant 1', 'Participant 2', 'Participant 3', 'Timestamp']
+    df = df[['school_name', 'event_name', 'participant_1', 'participant_2', 'participant_3', 'participant_4', 'participant_5', 'participant_6', 'participant_7', 'timestamp']]
+    df.columns = ['School Name', 'Event', 'Participant 1', 'Participant 2', 'Participant 3', 'Participant 4', 'Participant 5', 'Participant 6', 'Participant 7', 'Timestamp']
     
     # Save to Excel in-memory
     output = io.BytesIO()
